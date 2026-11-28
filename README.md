@@ -16,7 +16,7 @@ npm start
 npm run reset-password -- admin
 ```
 
-## Otomatis jalan saat STB menyala (systemd)
+## Otomatis jalan saat DEVICE menyala (systemd)
 `/etc/systemd/system/masjid.service`
 ```
 [Unit]
