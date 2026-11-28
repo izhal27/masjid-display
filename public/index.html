@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadwal Sholat</title>
+<style>
+:root{--bg:#0c2f2b;--panel:#10403a;--ink:#f4ecd6;--dim:#9fbdb2;--gold:#e0b64f;--line:#24574f;--goldink:#1b1500;--pos:#8fe3a8;--neg:#ff9d8f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;cursor:none}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  display:grid;grid-template-rows:1fr auto;gap:1.8vh;padding:2vh 2vw}
+
+header{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:.6vh;padding:1.2vh 1.2vw}
+header h1{font-size:3.2vh;font-weight:600;letter-spacing:.02em;display:flex;align-items:center}
+header>span{font-size:2.4vh;color:var(--dim);display:flex;align-items:center}
+
+main{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:2vw;min-height:0}
+.left{display:flex;flex-direction:column;justify-content:space-between;gap:1.2vh;min-height:0;position:relative}
+.clock{font-size:min(11vw,22vh);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock small{font-size:.32em;color:var(--gold);margin-left:.12em;font-weight:600}
+.dates{font-size:2.8vh;color:var(--dim);line-height:1.5}
+.dates b{color:var(--ink);font-weight:600}
+
+.next{background:var(--panel);border-left:.7vh solid var(--gold);padding:2vh 1.6vw;border-radius:.6vh;min-width:0;overflow:hidden}
+.next .lbl{font-size:2.4vh;color:var(--dim);display:flex;align-items:center}
+.next .nm{font-size:6vh;font-weight:700;color:var(--gold);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .cd{font-size:min(5.2vh,2.4vw);font-variant-numeric:tabular-nums;margin-top:.6vh;display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .45em}
+.next .cd small{font-size:.5em;color:var(--dim);font-weight:400}
+.next .cd span+small{margin-left:.6em}
+.next.now{background:var(--gold);border-color:var(--ink);color:var(--goldink);animation:blink 1s steps(2) infinite}
+.next.now .lbl,.next.now .nm,.next.now .cd small{color:var(--goldink)}
+@keyframes blink{50%{filter:brightness(1.25)}}
+
+.carousel{position:relative;border-radius:.8vh;overflow:hidden;background:var(--panel);min-height:0}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;display:flex;align-items:center;justify-content:center}
+.slide.on{opacity:1}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide .fb{text-align:center;padding:4vw;font-size:5vh;font-weight:600;line-height:1.3}
+.slide .cap{position:absolute;left:0;right:0;bottom:0;padding:5vh 2vw 2vh;font-size:3vh;
+  background:linear-gradient(transparent,rgba(0,0,0,.72))}
+
+.times{display:grid;grid-template-columns:repeat(7,1fr);gap:1vw}
+.t{background:var(--panel);border-radius:.6vh;padding:1.6vh .5vw;text-align:center;border-bottom:.5vh solid transparent}
+.t .n{font-size:2.6vh;color:var(--dim)}
+.t .h{font-size:5.4vh;font-weight:700;font-variant-numeric:tabular-nums}
+.t.past{opacity:.45}
+.t.next{background:var(--gold);color:var(--goldink);border-radius:.6vh;border-left:0;padding:1.6vh .5vw}
+.t.next .n{color:var(--goldink);opacity:.75}
+
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[data-ic]{display:inline-flex;align-items:center;margin-right:.45em;color:var(--gold)}
+[data-ic] .ic{font-size:1.15em}
+.zone{font-size:2.6vh;color:var(--dim);display:flex;align-items:center;margin-bottom:.6vh}
+.dates div{display:flex;align-items:center}
+.t .ic{font-size:4.2vh;display:block;margin:0 auto .4vh;color:var(--gold)}
+.t.next .ic{color:var(--goldink)}
+.next.now [data-ic]{color:var(--goldink)}
+.ticker{display:flex;align-items:center;background:var(--panel);border-radius:.6vh;font-size:3.4vh;overflow:hidden}
+.ticker .ti{align-self:stretch;margin:0;padding:0 1.2vw;background:var(--gold);color:var(--goldink);font-size:3.6vh}
+.tw{flex:1;overflow:hidden;white-space:nowrap;padding:1.4vh 0}
+.track{display:inline-block;padding-left:100%;animation:run var(--dur,60s) linear infinite}
+@keyframes run{to{transform:translateX(-100%)}}
+
+#stage{position:relative;min-height:0}
+.view-prayer{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;gap:1.8vh;transition:opacity 1.2s ease}
+.mode-full .view-prayer.off{opacity:0}
+.view-info{position:absolute;inset:0;z-index:2;background:var(--bg);display:flex;flex-direction:column;gap:2vh;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+.view-info.on{opacity:1}
+.mode-off .view-info{display:none}
+.ib-top{display:flex;align-items:center;font-size:3.2vh;font-weight:600;background:var(--panel);border-radius:.6vh;padding:1.2vh 1.2vw}
+.ib-clock{margin-left:auto;display:flex;align-items:center;font-size:4vh;font-variant-numeric:tabular-nums;color:var(--gold)}
+.ib-body{flex:1;min-height:0;display:grid;gap:2vw;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr)}
+.mode-full .ib-body{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr)}
+.ib-box{background:var(--panel);border-radius:.6vh;padding:2vh 1.4vw;overflow:hidden;min-height:0}
+.ib-box h2{font-size:3vh;display:flex;align-items:center;margin-bottom:1.2vh;color:var(--gold)}
+.ib-box ul{list-style:none;padding:0}
+.ib-box li{display:flex;justify-content:space-between;gap:1vw;font-size:2.6vh;padding:.9vh 0;border-bottom:1px solid var(--line)}
+.ib-box li small{display:block;color:var(--dim);font-size:.8em}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.in{color:var(--pos)}.out{color:var(--neg)}
+.sum{font-size:2.6vh;color:var(--dim);margin-bottom:1vh}
+.sum b{display:block;font-size:5vh;color:var(--ink)}
+.empty{color:var(--dim)}
+.mode-panel #kasList{display:none}
+.ib-slides{display:none}
+.mode-full.nokas .ib-slides{display:block}
+.nokas #kasBox{display:none}
+.noact #actBox{display:none}
+.mode-full.noact .ib-slides{display:block}
+.iq{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:1.8vh;opacity:0;pointer-events:none;transition:opacity .6s ease;overflow:hidden}
+.iq.on{opacity:1}
+.iq::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,var(--bg) 0%,var(--bg) 22%,transparent 75%)}
+.iq-bg{position:absolute;inset:0;width:100%;height:100%;opacity:.34;z-index:0}
+.iq-bg use,.iq-bg circle,.iq-bg path{fill:none;stroke:var(--gold);stroke-width:1.2}
+.iq header,.iq-main{position:relative;z-index:2}
+.iq-main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.iq-t{font-size:min(13vw,21vh);font-weight:800;letter-spacing:.08em;color:var(--gold);line-height:1}
+.iq-s{font-size:min(4.4vw,7.5vh);font-weight:600;margin-top:1.4vh}
+.iq-d{width:min(46vw,70vh);height:4vh;margin:1.6vh 0;color:var(--gold)}
+.iq-d path{fill:none;stroke:currentColor;stroke-width:2}
+.iq-d use{fill:var(--bg);stroke:currentColor;stroke-width:3}
+.iq-c{font-size:min(19vw,31vh);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05}
+.iq.warn .iq-c{color:var(--gold);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.page-bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.14}
+.mode-full .view-info{background:transparent}
+#sndWarn{display:none;position:fixed;top:.3vh;right:.6vw;z-index:60;font-size:1.8vh;margin:0}
+#sndWarn.show{display:inline-flex}
+.shaf::after{background:radial-gradient(ellipse 62% 48% at 50% 30%,var(--bg) 0%,var(--bg) 45%,transparent 100%)}
+.shaf-bg{position:absolute;left:0;right:0;bottom:0;width:100%;height:55%;z-index:0}
+.shaf-bg use{fill:var(--gold)}
+.shaf-bg .oc{fill:var(--bg)}
+.shaf .iq-main{justify-content:flex-start;padding-top:7vh}
+.shaf .iq-t{font-size:min(7.4vw,13vh)}
+.shaf .iq-s{font-size:min(5vw,8.5vh);margin-top:2vh}
+@media (max-width:800px){
+  main{grid-template-columns:1fr}
+  .times{grid-template-columns:repeat(4,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+</style>
+</head>
+<body>
+<svg class="page-bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1600" height="900" fill="url(#iqPat)"/></svg>
+<span id="sndWarn" data-ic="mute" title="Suara diblokir browser: klik layar sekali"></span>
+<div id="stage" class="mode-off">
+<div class="view-prayer" id="prayerView">
+<header>
+  <h1><span data-ic="mosque"></span><span id="mName"></span></h1>
+  <span><span data-ic="pin"></span><span id="mPlace"></span></span>
+</header>
+
+<main>
+  <section class="left">
+    <div>
+      <div class="zone"><span data-ic="clock"></span><span id="zoneLbl"></span></div>
+      <div class="clock"><span id="hm">00:00</span><small id="ss">00</small></div>
+      <div class="dates">
+        <div><span data-ic="cal"></span><b id="dMasehi"></b></div>
+        <div><span data-ic="moon"></span><span id="dHijri"></span></div>
+      </div>
+    </div>
+    <div class="next" id="nextBox">
+      <div class="lbl"><span data-ic="bell"></span><span id="nextLbl">Sholat berikutnya</span></div>
+      <div class="nm" id="nextName">-</div>
+      <div class="cd"><small>Pukul :</small><span id="nextTime">--:--</span><small>Sisa waktu :</small><span id="cd">00:00:00</span></div>
+    </div>
+  </section>
+  <section class="carousel" id="carousel"></section>
+</main>
+
+<section class="times" id="times"></section>
+</div>
+<section class="iq" id="iqScreen">
+<svg class="iq-bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+<polygon id="star8" points="90,50 78.27,61.71 78.28,78.28 61.71,78.27 50,90 38.29,78.27 21.72,78.28 21.73,61.71 10,50 21.73,38.29 21.72,21.72 38.29,21.73 50,10 61.71,21.73 78.28,21.72 78.27,38.29"/>
+<path id="dia" d="M-9 0L0 -9L9 0L0 9Z"/>
+<pattern id="iqPat" width="100" height="100" patternUnits="userSpaceOnUse"><use href="#star8"/><circle cx="50" cy="50" r="9"/><use href="#dia"/><use href="#dia" x="100"/><use href="#dia" y="100"/><use href="#dia" x="100" y="100"/></pattern>
+</defs><rect width="1600" height="900" fill="url(#iqPat)"/></svg>
+<header><h1><span data-ic="mosque"></span><span id="iqName"></span></h1><span><span data-ic="pin"></span><span id="iqPlace"></span></span></header>
+<div class="iq-main"><div class="iq-t">IQOMAH</div><div class="iq-s" id="iqFor">Menuju Sholat</div>
+<svg class="iq-d" viewBox="0 0 400 40" aria-hidden="true"><path d="M0 20H165M235 20H400"/><use href="#star8" transform="translate(182 2) scale(.36)"/></svg>
+<div class="iq-c" id="iqCd">00:00</div></div></section>
+<section class="iq shaf" id="shafScreen">
+<svg class="iq-bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1600" height="900" fill="url(#iqPat)"/></svg>
+<svg class="shaf-bg" viewBox="0 0 1600 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+<symbol id="org" viewBox="0 0 40 110"><circle cx="20" cy="14" r="11"/><path d="M9 11A11 9 0 0 1 31 11Z"/><path d="M4 110V54Q4 30 20 28Q36 30 36 54V110Z"/></symbol>
+<pattern id="shP" width="45" height="110" patternUnits="userSpaceOnUse"><use href="#org" x="2.5" width="40" height="110"/></pattern>
+<pattern id="shQ" width="45" height="110" patternUnits="userSpaceOnUse" patternTransform="translate(22 0)"><use href="#org" x="2.5" width="40" height="110"/></pattern>
+</defs>
+<g transform="translate(0 150) scale(.8)"><rect class="oc" width="2000" height="110"/><rect width="2000" height="110" opacity=".3" fill="url(#shP)"/></g>
+<g transform="translate(0 215) scale(1.1)"><rect class="oc" width="2000" height="110"/><rect width="2000" height="110" opacity=".5" fill="url(#shQ)"/></g>
+<g transform="translate(0 300) scale(1.5)"><rect class="oc" width="2000" height="110"/><rect width="2000" height="110" opacity=".75" fill="url(#shP)"/></g>
+</svg>
+<header><h1><span data-ic="mosque"></span><span id="shName"></span></h1><span><span data-ic="pin"></span><span id="shPlace"></span></span></header>
+<div class="iq-main"><div class="iq-t">LURUSKAN SHAF</div><div class="iq-s" id="shFor">Waktunya Sholat</div></div></section>
+<section class="view-info" id="infoView">
+  <div class="ib-top"><span data-ic="mosque"></span><span id="ibName"></span><span class="ib-clock"><span data-ic="clock"></span><span id="ibClock"></span></span></div>
+  <div class="ib-body">
+    <div class="ib-box" id="actBox"><h2><span data-ic="cal"></span>Kegiatan</h2><ul id="actList"></ul></div>
+    <div class="carousel ib-slides" id="infoSlides"></div>
+    <div class="ib-box" id="kasBox"><h2><span data-ic="wallet"></span>Kas masjid</h2><div id="kasSum"></div><ul id="kasList"></ul></div>
+  </div>
+</section>
+</div>
+<footer class="ticker"><span class="ti" data-ic="megaphone"></span><div class="tw"><div class="track" id="track"></div></div></footer>
+
+<script>
+/* Pengaturan diambil dari server (/api/display) dan diubah lewat halaman /admin. */
+let C = {
+  name: '', place: '', lat: 0.5333, lng: 123.1, tz: 8, tzName: 'Asia/Makassar', tzLabel: 'WITA',
+  fajr: 20, isha: 18, asr: 1, imsakGap: 10,
+  adjust: { imsak: 0, subuh: 2, terbit: -2, dzuhur: 2, ashar: 2, maghrib: 2, isya: 2 },
+  iqomah: {}, jumatTanpaIqomah: true, alertMinutes: 5, afterIqomahSec: 90,
+  alarmSeconds: 10, alarmFile: '', slideSeconds: 8, slides: [], ticker: [],
+  rotation: { mode: 'off', infoSeconds: 20, prayerSeconds: 40, focusMinutes: 10 }, showKas: true,
+  showActivities: true, iqomahScreenMinutes: 0, theme: {}
+};
+let INFO = { activities: [], finance: null };
+
+/* ---- Perhitungan waktu sholat (offline) ---- */
+const R = Math.PI / 180,
+  sin = a => Math.sin(a * R), cos = a => Math.cos(a * R), tan = a => Math.tan(a * R),
+  asin = x => Math.asin(x) / R, acos = x => Math.acos(x) / R,
+  atan2 = (y, x) => Math.atan2(y, x) / R, acot = x => Math.atan(1 / x) / R,
+  fix = (a, b) => { a -= b * Math.floor(a / b); return a < 0 ? a + b : a; };
+
+function sunPos(jd) {
+  const d = jd - 2451545, g = fix(357.529 + 0.98560028 * d, 360), q = fix(280.459 + 0.98564736 * d, 360),
+    L = fix(q + 1.915 * sin(g) + 0.02 * sin(2 * g), 360), e = 23.439 - 3.6e-7 * d,
+    ra = fix(atan2(cos(e) * sin(L), cos(L)) / 15, 24);
+  return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - ra };
+}
+
+function computeDay(y, m, d) {
+  const jd = Date.UTC(y, m - 1, d, 12) / 864e5 + 2440587.5 - C.lng / 360, s = sunPos(jd);
+  const noon = fix(12 + C.tz - C.lng / 15 - s.eqt, 24);
+  const T = a => acos((-sin(a) - sin(s.decl) * sin(C.lat)) / (cos(s.decl) * cos(C.lat))) / 15;
+  const base = Date.UTC(y, m - 1, d) - C.tz * 36e5;
+  const at = (h, adj) => Math.ceil((base + h * 36e5) / 6e4) * 6e4 + adj * 6e4;
+  const A = C.adjust;
+  const subuh = at(noon - T(C.fajr), A.subuh);
+  return [
+    { k: 'imsak',   n: 'Imsak',   t: subuh - C.imsakGap * 6e4 + A.imsak * 6e4 },
+    { k: 'subuh',   n: 'Subuh',   t: subuh },
+    { k: 'terbit',  n: 'Terbit',  t: at(noon - T(0.833), A.terbit) },
+    { k: 'dzuhur',  n: new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5 && C.jumatTanpaIqomah ? 'Jumat' : 'Dzuhur', t: at(noon, A.dzuhur) },
+    { k: 'ashar',   n: 'Ashar',   t: at(noon + T(-acot(C.asr + tan(Math.abs(C.lat - s.decl)))), A.ashar) },
+    { k: 'maghrib', n: 'Maghrib', t: at(noon + T(0.833), A.maghrib) },
+    { k: 'isya',    n: 'Isya',    t: at(noon + T(C.isha), A.isya) }
+  ];
+}
+
+/* ---- Format tanggal/waktu sesuai zona waktu masjid ---- */
+const z = { timeZone: C.tzName };
+const fYMD = new Intl.DateTimeFormat('en-CA', { ...z, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fHM = new Intl.DateTimeFormat('en-GB', { ...z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const fS = new Intl.DateTimeFormat('en-GB', { ...z, second: '2-digit' });
+const fMasehi = new Intl.DateTimeFormat('id-ID', { ...z, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fHijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', { ...z, day: 'numeric', month: 'long', year: 'numeric' });
+const pad = n => String(n).padStart(2, '0');
+const ymd = ms => fYMD.format(ms).split('-').map(Number);
+
+let dayKey = '', today = [], tomorrow = [], cells = {};
+
+function loadDay(now) {
+  const key = fYMD.format(now);
+  if (key === dayKey) return;
+  dayKey = key;
+  today = computeDay(...ymd(now));
+  tomorrow = computeDay(...ymd(now + 864e5));
+  const box = document.getElementById('times');
+  box.innerHTML = ''; cells = {};
+  today.forEach(e => {
+    const c = document.createElement('div');
+    c.className = 't';
+    c.innerHTML = ic(e.k) + '<div class="n">' + e.n + '</div><div class="h">' + fHM.format(e.t) + '</div>';
+    box.appendChild(c); cells[e.k] = c;
+  });
+  document.getElementById('dMasehi').textContent = fMasehi.format(now);
+  document.getElementById('dHijri').textContent = fHijri.format(now).replace(/ H$/, '') + ' H';
+}
+
+/* ---- Durasi iqomah (0 = tanpa iqomah) ---- */
+function iqMin(e) {
+  const o = C.iqomah[e.k];
+  if (!o || !o.on) return 0;
+  if (e.k === 'dzuhur' && C.jumatTanpaIqomah && e.n === 'Jumat') return 0;
+  return o.min;
+}
+
+/* ---- Ikon SVG ---- */
+const ICONS = {
+  mosque: '<path d="M3 21h18M5 21v-8h14v8M7 13a5 5 0 0 1 10 0M12 8V5M12 3v.5M10.5 21v-3.5a1.5 1.5 0 0 1 3 0V21"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0"/>',
+  megaphone: '<path d="M3 10v4h3l9 5V5L6 10zM18 9a4 4 0 0 1 0 6"/>',
+  imsak: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
+  subuh: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v4M5.6 10.6l1.4 1.4M18.4 10.6L17 12M9 6l3-3 3 3"/>',
+  terbit: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9 5l3-3 3 3"/>',
+  dzuhur: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  ashar: '<circle cx="9" cy="9" r="3"/><path d="M9 3v1M3 9h1M4.8 4.8l.7.7M13.2 4.8l-.7.7"/><path d="M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.3 1.5A2.8 2.8 0 0 0 8 20z"/>',
+  maghrib: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M5.6 10.6l1.4 1.4M18.4 10.6L17 12M9 5l3 3 3-3"/>',
+  isya: '<path d="M18 14.5A7.5 7.5 0 1 1 9.5 6a6 6 0 0 0 8.5 8.5zM18 3v4M16 5h4"/>'
+};
+ICONS.jumat = ICONS.mosque;
+ICONS.mute = '<path d="M3 10v4h3l5 4V6L6 10zM16 9l5 6M21 9l-5 6"/>';
+ICONS.wallet = '<path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h2"/>';
+const ic = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
+
+/* ---- Alarm iqomah ---- */
+let ac, lastBeep = '', alarmed = '';
+let TEST_OFFSET = 0, testIqomah = new URLSearchParams(location.search).get('tes') === 'iqomah';   // /?tes=iqomah
+function audioCtx() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return ac; }
+function beep(freq, ms) {
+  try {
+    if (!audioCtx()) return;
+    if (ac.state !== 'running') { ac.resume(); return; }   // browser memblokir suara: tunggu interaksi pertama
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.35, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + ms / 1000);
+  } catch (e) {}
+}
+function alarm(key, left, id) {
+  if (C.alarmFile) {
+    if (left > 0 && alarmed !== id) { alarmed = id; new Audio(C.alarmFile).play().catch(() => {}); }
+    return;
+  }
+  if (lastBeep === key) return;
+  lastBeep = key;
+  if (left > 0) beep(880, 180); else beep(660, 1500);
+}
+audioCtx();
+['click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (audioCtx() && ac.state === 'suspended') ac.resume(); }));
+
+/* ---- Data dari server ---- */
+let lastCfg = '';
+async function refresh() {
+  try {
+    const r = await fetch('/api/display', { cache: 'no-store' });
+    if (r.ok) applyData(await r.json());
+  } catch (e) { /* server tidak terjangkau: pakai data terakhir */ }
+}
+function applyData(d) {
+  const key = JSON.stringify([d.settings, d.slides]);
+  const changed = key !== lastCfg;
+  const tickerChanged = !lastCfg || JSON.stringify(d.settings.ticker) !== JSON.stringify(C.ticker);
+  const slidesChanged = !lastCfg || JSON.stringify(d.slides) !== JSON.stringify(C.slides) || d.settings.slideSeconds !== C.slideSeconds;
+  C = Object.assign({}, C, d.settings, { slides: d.slides });
+  if (!C.showActivities && !C.showKas) C.rotation = { ...C.rotation, mode: 'off' };   // tidak ada yang ditampilkan
+  INFO = { activities: d.activities, finance: d.settings.showKas ? d.finance : null };
+  lastCfg = key;
+  if (changed) {
+    dayKey = '';   // hitung ulang jadwal
+    const TV = { bg: '--bg', panel: '--panel', ink: '--ink', dim: '--dim', gold: '--gold', goldInk: '--goldink', line: '--line', pos: '--pos', neg: '--neg' };
+    for (const k in TV) if (C.theme && C.theme[k]) document.documentElement.style.setProperty(TV[k], C.theme[k]);
+    document.getElementById('zoneLbl').textContent = C.tzLabel;
+    document.getElementById('mName').textContent = C.name;
+    document.getElementById('ibName').textContent = C.name;
+    document.getElementById('mPlace').textContent = C.place;
+    document.getElementById('iqName').textContent = C.name;
+    document.getElementById('iqPlace').textContent = C.place;
+    document.getElementById('shName').textContent = C.name;
+    document.getElementById('shPlace').textContent = C.place;
+    document.getElementById('stage').className = 'mode-' + ({ fullscreen: 'full', panel: 'panel' }[C.rotation.mode] || 'off') + (C.showKas ? '' : ' nokas') + (C.showActivities ? '' : ' noact');
+    const v = document.getElementById('infoView');
+    const target = C.rotation.mode === 'panel' ? document.querySelector('.left') : document.getElementById('stage');
+    if (v.parentNode !== target) target.appendChild(v);
+    if (slidesChanged) initCarousel();
+    if (tickerChanged) initTicker();
+  }
+  renderInfo();
+}
+
+/* ---- Kegiatan & kas ---- */
+const fDay = new Intl.DateTimeFormat('id-ID', { ...z, weekday: 'short', day: 'numeric', month: 'short' });
+const fMonth = new Intl.DateTimeFormat('id-ID', { ...z, month: 'long', year: 'numeric' });
+const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function renderInfo() {
+  document.getElementById('actList').innerHTML = INFO.activities.length
+    ? INFO.activities.map(x => {
+        const [y, m, d] = x.date.split('-').map(Number);
+        const when = fDay.format(Date.UTC(y, m - 1, d, 12)) + (x.time ? ', ' + x.time.replace(':', '.') : '');
+        return '<li><span>' + esc(x.title) + (x.place ? '<small>' + esc(x.place) + '</small>' : '') + '</span><span class="amt">' + when + '</span></li>';
+      }).join('')
+    : '<li class="empty">Belum ada kegiatan terjadwal</li>';
+  const k = INFO.finance;
+  if (!k) return;
+  document.getElementById('kasSum').innerHTML =
+    '<div class="sum">Saldo kas<b>' + rp(k.balance) + '</b></div>' +
+    '<div class="sum">' + fMonth.format(Date.now()) + ': <span class="in">+' + rp(k.monthIn) + '</span> &nbsp; <span class="out">−' + rp(k.monthOut) + '</span></div>';
+  document.getElementById('kasList').innerHTML = k.recent.map(t =>
+    '<li><span>' + esc(t.note || (t.kind === 'in' ? 'Pemasukan' : 'Pengeluaran')) + '<small>' + t.date + '</small></span>' +
+    '<span class="amt ' + t.kind + '">' + (t.kind === 'in' ? '+' : '−') + rp(t.amount) + '</span></li>').join('');
+}
+
+/* ---- Pergantian tampilan jadwal <-> kegiatan ---- */
+let showInfo = true, phaseUntil = 0;   // putaran pertama membalik ke jadwal
+function rotate(now, busy) {
+  const R = C.rotation;
+  if (R.mode !== 'off' && !busy) {
+    if (now >= phaseUntil) { showInfo = !showInfo; phaseUntil = now + (showInfo ? R.infoSeconds : R.prayerSeconds) * 1000; }
+  } else { showInfo = false; phaseUntil = now + R.prayerSeconds * 1000; }
+  document.getElementById('infoView').classList.toggle('on', showInfo);
+  document.getElementById('prayerView').classList.toggle('off', showInfo);
+}
+
+function tick() {
+  let now = Date.now() + TEST_OFFSET;
+  loadDay(now);
+  if (testIqomah) {   // simulasi: 15 detik sebelum iqomah sholat pertama yang beriqomah
+    testIqomah = false;
+    const e = today.find(x => iqMin(x));
+    if (e) { TEST_OFFSET = e.t + iqMin(e) * 6e4 - 15000 - Date.now(); now = Date.now() + TEST_OFFSET; }
+  }
+  document.getElementById('sndWarn').classList.toggle('show', !!ac && ac.state !== 'running');
+  const [h, m] = fHM.format(now).split(':');
+  document.getElementById('hm').textContent = h + ':' + m;
+  document.getElementById('ibClock').textContent = h + ':' + m + ':' + pad(+fS.format(now));
+  document.getElementById('ss').textContent = pad(+fS.format(now));
+
+  const nxt = today.find(e => e.t > now) || tomorrow[0];
+  const win = e => (iqMin(e) ? iqMin(e) * 60 + C.afterIqomahSec : C.alertMinutes * 60) * 1000;
+  const cur = [...today].reverse().find(e => e.t <= now && now - e.t < win(e));
+  rotate(now, !!cur || nxt.t - now < C.rotation.focusMinutes * 6e4);
+
+  today.forEach(e => {
+    cells[e.k].classList.toggle('past', e.t <= now);
+    cells[e.k].classList.toggle('next', e === nxt);
+  });
+
+  const box = document.getElementById('nextBox');
+  const iqT = cur && iqMin(cur) ? cur.t + iqMin(cur) * 6e4 : 0;
+  const left = iqT ? Math.ceil((iqT - now) / 1000) : 0;
+  const iqOn = !!(cur && iqT && left > 0 && C.iqomahScreenMinutes > 0 && left <= C.iqomahScreenMinutes * 60);
+  const iqEl = document.getElementById('iqScreen');
+  iqEl.classList.toggle('on', iqOn);
+  if (iqOn) {
+    document.getElementById('iqCd').textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+    document.getElementById('iqFor').textContent = 'Menuju ' + cur.n;
+    iqEl.classList.toggle('warn', left <= C.alarmSeconds);
+  }
+  const shafOn = !!(cur && iqT && left <= 0 && C.afterIqomahSec > 0);   // setelah iqomah
+  document.getElementById('shafScreen').classList.toggle('on', shafOn);
+  if (shafOn) document.getElementById('shFor').textContent = 'Waktunya Sholat ' + cur.n;
+  box.classList.toggle('now', !!cur && (!iqT || left <= C.alarmSeconds));
+  if (cur && iqT && left > 0) {
+    document.getElementById('nextLbl').textContent = 'Menuju iqomah ' + cur.n;
+    document.getElementById('nextName').textContent = 'Iqomah';
+    document.getElementById('nextTime').textContent = fHM.format(iqT);
+    document.getElementById('cd').textContent = pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+    if (left <= C.alarmSeconds) alarm(cur.k + left, left, dayKey + cur.k);
+  } else if (cur) {
+    document.getElementById('nextLbl').textContent = iqT ? 'Iqomah' : (cur.k === 'terbit' ? 'Matahari terbit' : 'Waktunya masuk');
+    document.getElementById('nextName').textContent = iqT ? 'Luruskan shaf' : cur.n;
+    document.getElementById('nextTime').textContent = fHM.format(iqT || cur.t);
+    document.getElementById('cd').textContent = '00:00:00';
+    if (iqT) alarm(cur.k + 'iq', 0, dayKey + cur.k);
+  } else {
+    const diff = Math.max(0, Math.floor((nxt.t - now) / 1000));
+    document.getElementById('nextLbl').textContent = 'Waktu berikutnya';
+    document.getElementById('nextName').textContent = nxt.n;
+    document.getElementById('nextTime').textContent = fHM.format(nxt.t);
+    document.getElementById('cd').textContent =
+      pad(Math.floor(diff / 3600)) + ':' + pad(Math.floor(diff % 3600 / 60)) + ':' + pad(diff % 60);
+  }
+}
+
+/* ---- Carousel ---- */
+let slideTimers = [];
+function initCarousel() {
+  slideTimers.forEach(clearInterval);
+  slideTimers = ['carousel', 'infoSlides'].map(id => buildCarousel(document.getElementById(id)));
+}
+function buildCarousel(box) {
+  box.innerHTML = '';
+  let timer;
+  const els = (C.slides.length ? C.slides : [{ title: C.name }]).map(s => {
+    const d = document.createElement('div'); d.className = 'slide';
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.textContent = s.title || '';
+    d.appendChild(fb);
+    if (s.src) {
+      const img = new Image(); img.alt = s.title || '';
+      img.onload = () => { fb.remove(); d.insertBefore(img, d.firstChild); };
+      img.src = s.src;
+      if (s.caption || s.title) {
+        const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = s.caption || s.title;
+        img.onload = () => { fb.remove(); d.insertBefore(img, d.firstChild); d.appendChild(cap); };
+      }
+    }
+    box.appendChild(d); return d;
+  });
+  let i = 0;
+  if (els.length) els[0].classList.add('on');
+  if (els.length > 1) timer = setInterval(() => {
+    els[i].classList.remove('on'); i = (i + 1) % els.length; els[i].classList.add('on');
+  }, C.slideSeconds * 1000);
+  return timer;
+}
+
+/* ---- Running text ---- */
+function initTicker() {
+  const t = document.getElementById('track');
+  t.textContent = C.ticker.join('      •      ');
+  const speed = window.innerWidth / 14; // px per detik
+  t.style.setProperty('--dur', Math.max(20, (t.scrollWidth + window.innerWidth) / speed) + 's');
+}
+
+document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic)));
+refresh().then(() => {
+  if (!lastCfg) { initCarousel(); initTicker(); }
+  tick(); setInterval(tick, 250);
+});
+setInterval(refresh, 30000);
+window.addEventListener('resize', initTicker);
+</script>
+</body>
+</html>

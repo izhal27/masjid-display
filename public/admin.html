@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Masjid</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('adminTheme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<style>
+:root,[data-theme=dark]{color-scheme:dark;--bg:#17191f;--card:#20232b;--ink:#e9ebf0;--dim:#9aa1ae;--line:#323744;--acc:#8ea8ff;--accink:#0d1226;--err:#ff8a80}
+[data-theme=light]{color-scheme:light;--bg:#f3f4f7;--card:#fff;--ink:#1b1f27;--dim:#5d6572;--line:#dde0e6;--acc:#3a5bd9;--accink:#fff;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:20px;margin:0;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--acc);color:var(--accink);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button.x{background:transparent;color:var(--err);border:1px solid var(--err);padding:4px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+input[type=checkbox]{width:auto}
+input[type=color]{height:46px;padding:4px;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+input[type=color]::-moz-color-swatch{border:0;border-radius:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-items:end}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td:last-child{text-align:right;white-space:nowrap}
+.msg{margin-top:8px;font-size:14px}
+.msg:empty{display:none}.err{color:var(--err)}.ok{color:var(--acc)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.thumbs img{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px}
+.login{max-width:380px;margin:10vh auto}
+.temp{font:600 20px ui-monospace,monospace;user-select:all;padding:8px 12px;background:var(--bg);border-radius:8px;display:inline-block}
+.sum{font-weight:600;margin-bottom:8px}
+#toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:100;width:min(92vw,560px);pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:tin .25s ease;cursor:pointer}
+.toast svg{flex:none;color:var(--acc)}
+.toast.bad{border-left-color:var(--err)}
+.toast.bad svg{color:var(--err)}
+.toast.out{opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .3s}
+@keyframes tin{from{opacity:0;transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.grid.top{align-items:start}
+.grid.top{row-gap:0}
+.grid.top .fld{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:4px;padding-bottom:8px}   /* label | isian | keterangan: tinggi baris disamakan per baris grid */
+.grid.top .fld>label:not(.chk){display:contents}
+.grid.top .fld>label.chk{grid-row:1}
+.grid.top .lt{display:block}
+@supports not (grid-template-rows:subgrid){
+  .grid.top .fld{display:block;grid-row:auto}
+  .grid.top .fld>label:not(.chk){display:flex}
+  .grid.top .lt{min-height:3em}
+}
+.fld{min-width:0}
+.hint{color:var(--dim);font-size:13px;display:block;margin-top:4px}
+p.hint{margin:0 0 14px}
+.card h3{margin:20px 0 10px;font-size:15px}
+.mini{width:auto;min-width:min(100%,420px)}
+.mini th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;padding:4px 6px}
+.mini td:first-child{font-weight:600}
+.mini td:last-child{text-align:left;white-space:normal}
+.mini input[type=number]{max-width:130px}
+#rotBox{transition:opacity .2s}
+#rotBox.off{opacity:.4}
+.savebar{position:sticky;bottom:0;background:var(--card);padding:14px 0 0;margin-top:18px;border-top:1px solid var(--line)}
+#themeBtn{position:fixed;right:16px;bottom:16px;padding:10px 16px;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;gap:8px;z-index:5}
+.pv{padding:16px;border-radius:12px;margin:12px 0;background:var(--pbg);color:var(--pink);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pv-box{background:var(--ppanel);border-left:6px solid var(--pgold);border-bottom:1px solid var(--pline);padding:10px 16px;border-radius:6px}
+.pv-box small{display:block;color:var(--pdim)}
+.pv-box b{display:block;font-size:28px;color:var(--pgold);line-height:1.2}
+.pv-chip{background:var(--pgold);color:var(--pgoldInk);padding:10px 14px;border-radius:6px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toasts" aria-live="polite"></div>
+<button id="themeBtn" class="ghost" type="button" aria-label="Ganti tema gelap/terang"></button>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+
+async function api(p, o = {}) {
+  const r = await fetch('/api' + p, { credentials: 'same-origin', ...o,
+    headers: { ...(typeof o.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...o.headers } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && !p.startsWith('/auth/')) start();
+    throw Object.assign(new Error(d.error || 'Gagal (' + r.status + ')'), { status: r.status });
+  }
+  return d;
+}
+const send = (m, p, b) => api(p, { method: m, body: JSON.stringify(b) });
+const TI = { ok: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>' };
+function toast(text, bad) {
+  const box = $('#toasts'), t = document.createElement('div');
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.setAttribute('role', bad ? 'alert' : 'status');
+  t.innerHTML = TI[bad ? 'bad' : 'ok'] + '<span></span>';
+  t.lastChild.textContent = text;
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  t.onclick = close;
+  box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(close, bad ? 5000 : 3000);
+}
+const say = (el, t, bad) => {
+  // hasil (sukses/gagal) -> hanya notifikasi; kabar proses ("Mengunggah…") -> teks kecil di form
+  const m = $('.msg', el), progress = !!t && t.endsWith('…');
+  if (m) { m.textContent = progress ? t : ''; m.className = 'msg ok'; }
+  if (t && !progress) toast(t, bad);
+};
+
+/* ---------- Form generik: [nama, label, tipe, opsi] ---------- */
+const get = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+const put = (o, p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((a, x) => a[x] ??= {}, o)[l] = v; };
+function field([k, label, type, opts], val) {
+  const n = `name="${k}"`;
+  if (type === 'check') return `<label class="chk"><input type="checkbox" ${n} ${val ? 'checked' : ''}>${label}</label>`;
+  if (type === 'select') return `<label><span class="lt">${label}</span><select ${n}>${Object.entries(opts).map(([v, t]) => `<option value="${v}" ${v == val ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  if (type === 'area') return `<label style="grid-column:1/-1"><span class="lt">${label}</span><textarea ${n} rows="4">${esc(Array.isArray(val) ? val.join('\n') : val)}</textarea></label>`;
+  return `<label><span class="lt">${label}</span><input ${n} type="${type || 'text'}" step="any" value="${esc(val)}"></label>`;
+}
+
+/* ---------- Tab Pengaturan (dikelompokkan) ---------- */
+const SOLAT = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+const WAKTU = ['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+const NAMA = { imsak: 'Imsak', subuh: 'Subuh', terbit: 'Terbit', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
+const SET = [   // semua isian: [kunci, label, tipe, opsi]
+  ['name', 'Nama masjid'], ['place', 'Lokasi'],
+  ['lat', 'Lintang (lat)', 'number'], ['lng', 'Bujur (lng)', 'number'],
+  ['tz', 'Selisih UTC (jam)', 'number'], ['tzName', 'Zona waktu (IANA)'], ['tzLabel', 'Label zona'],
+  ...WAKTU.map(k => ['adjust.' + k, 'Koreksi ' + NAMA[k] + ' (menit)', 'number']),
+  ...SOLAT.flatMap(k => [['iqomah.' + k + '.on', 'Pakai jeda ' + NAMA[k], 'check'], ['iqomah.' + k + '.min', 'Jeda ' + NAMA[k] + ' (menit)', 'number']]),
+  ['jumatTanpaIqomah', 'Jumat tanpa jeda iqomah', 'check'],
+  ['alarmSeconds', 'Alarm berbunyi saat sisa (detik)', 'number'],
+  ['iqomahScreenMinutes', 'Layar IQOMAH tampil saat sisa (menit)', 'number'],
+  ['afterIqomahSec', 'Layar "Luruskan Shaf" tampil selama (detik)', 'number'],
+  ['rotation.mode', 'Tampilan kegiatan & kas', 'select', { off: 'Nonaktif (hanya jadwal sholat)', fullscreen: 'Layar penuh bergantian', panel: 'Ganti panel jam saja' }],
+  ['showActivities', 'Tampilkan kegiatan', 'check'], ['showKas', 'Tampilkan kas masjid', 'check'],
+  ['rotation.infoSeconds', 'Lama tampil kegiatan (detik)', 'number'],
+  ['rotation.prayerSeconds', 'Lama tampil jadwal (detik)', 'number'],
+  ['rotation.focusMinutes', 'Tahan di layar jadwal sebelum waktu sholat (menit)', 'number'],
+  ['slideSeconds', 'Ganti foto carousel tiap (detik)', 'number'],
+  ['ticker', 'Teks berjalan (satu pesan per baris)', 'area']
+];
+const F = Object.fromEntries(SET.map(f => [f[0], f]));
+let lastGroup = 'masjid';
+async function tabSettings(el) {
+  const s = await api('/settings');
+  const fh = (k, hint) => '<div class="fld">' + field(F[k], get(s, k)) + (hint ? '<small class="hint">' + hint + '</small>' : '') + '</div>';
+  const chk = k => `<input type="checkbox" name="${k}" ${get(s, k) ? 'checked' : ''}>`;
+  const num = k => `<input type="number" step="any" name="${k}" value="${esc(get(s, k))}">`;
+  const G = [
+    ['masjid', 'Masjid & lokasi', `<p class="hint">Dipakai untuk menghitung jadwal sholat dan ditampilkan di bagian atas layar TV.</p>
+      <div class="grid top">${fh('name')}${fh('place')}${fh('lat', 'Klik kanan lokasi di Google Maps untuk menyalin koordinat.')}${fh('lng')}</div>
+      <h3>Zona waktu</h3>
+      <div class="grid top">${fh('tz', 'WIB = 7, WITA = 8, WIT = 9')}${fh('tzName', 'Asia/Jakarta, Asia/Makassar, atau Asia/Jayapura')}${fh('tzLabel', 'Tulisan kecil di atas jam besar, mis. WITA')}</div>`],
+    ['waktu', 'Waktu sholat', `<p class="hint">Koreksi (ihtiyat) dalam menit ditambahkan ke jadwal hasil perhitungan. Isi angka negatif untuk mengurangi. Cocokkan dengan jadwal resmi Kemenag setempat.</p>
+      <div class="grid top">${WAKTU.map(k => fh('adjust.' + k, k === 'imsak' ? 'Imsak = Subuh dikurangi 10 menit, lalu ditambah koreksi ini.' : '')).join('')}</div>`],
+    ['iqomah', 'Iqomah & alarm', `<p class="hint">Jeda antara adzan dan iqomah. Matikan "Pakai jeda" jika setelah adzan langsung qomat (mis. Maghrib).</p>
+      <table class="mini"><tr><th>Sholat</th><th>Pakai jeda</th><th>Jeda (menit)</th></tr>
+      ${SOLAT.map(k => `<tr><td>${NAMA[k]}</td><td>${chk('iqomah.' + k + '.on')}</td><td>${num('iqomah.' + k + '.min')}</td></tr>`).join('')}</table>
+      <div class="grid top" style="margin-top:12px">${fh('jumatTanpaIqomah', 'Dzuhur hari Jumat tampil sebagai "Jumat" tanpa hitung mundur iqomah.')}</div>
+      <h3>Alarm & layar iqomah</h3>
+      <div class="grid top">${fh('alarmSeconds', 'Beep satu kali per detik, lalu satu bunyi panjang saat iqomah tiba.')}${fh('iqomahScreenMinutes', 'Layar penuh bertuliskan IQOMAH dan hitung mundur. 0 = tidak dipakai.')}${fh('afterIqomahSec', 'Layar "Luruskan Shaf" setelah iqomah. 0 = tidak dipakai.')}</div>`],
+    ['layar', 'Tampilan layar', `<div class="grid top">${fh('rotation.mode', 'Layar jadwal bergantian dengan layar kegiatan/kas. Nonaktif = hanya jadwal sholat.')}</div>
+      <div id="rotBox">
+        <h3>Isi layar kegiatan</h3>
+        <div class="grid top">${fh('showActivities', 'Jika dimatikan, tempatnya diganti carousel foto.')}${fh('showKas', 'Jika dimatikan, tempatnya diganti carousel foto.')}</div>
+        <h3>Pergantian layar</h3>
+        <div class="grid top">${fh('rotation.infoSeconds')}${fh('rotation.prayerSeconds')}${fh('rotation.focusMinutes', 'Menjelang waktu sholat layar dikunci di jadwal. Selama jeda iqomah, layar otomatis tetap di jadwal.')}</div>
+      </div>
+      <h3>Carousel foto</h3>
+      <div class="grid top">${fh('slideSeconds')}</div>`],
+    ['teks', 'Teks berjalan', `<p class="hint">Satu pesan per baris. Pesan berjalan dari kanan ke kiri di bagian bawah layar.</p>${field(F.ticker, get(s, 'ticker'))}`]
+  ];
+  el.innerHTML = `<form class="card"><div class="subnav">${G.map(g => `<button type="button" class="ghost" data-g="${g[0]}">${g[1]}</button>`).join('')}</div>${G.map(g => `<div class="panel" data-p="${g[0]}">${g[2]}</div>`).join('')}<div class="savebar"><button>Simpan semua pengaturan</button><div class="msg"></div></div></form>`;
+  const f = $('form', el);
+  const showG = id => { lastGroup = id; $$('.panel', f).forEach(p => p.style.display = p.dataset.p === id ? '' : 'none'); $$('.subnav button', f).forEach(b => b.classList.toggle('on', b.dataset.g === id)); };
+  const dimRot = () => $('#rotBox', f).classList.toggle('off', f.elements['rotation.mode'].value === 'off');
+  $('.subnav', f).onclick = e => { if (e.target.dataset.g) showG(e.target.dataset.g); };
+  f.onchange = e => { if (e.target.name === 'rotation.mode') dimRot(); };
+  showG(lastGroup); dimRot();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const o = {};
+    SET.forEach(([k, , type]) => {
+      const i = f.elements[k];
+      put(o, k, type === 'check' ? i.checked : type === 'area' ? i.value.split('\n') : type === 'number' ? Number(i.value) : i.value);
+    });
+    try { await send('PUT', '/settings', o); say(el, 'Tersimpan. Layar TV menyesuaikan dalam ±30 detik.'); } catch (x) { say(el, x.message, 1); }
+  };
+}
+
+/* ---------- CRUD generik (kegiatan, kas) ---------- */
+function crud(el, path, fields, row, sum) {
+  el.innerHTML = `<form class="card"><div class="grid">${fields.map(f => field(f, f[2] === 'date' ? new Date().toISOString().slice(0, 10) : '')).join('')}<button>Tambah</button></div><div class="msg"></div></form><div class="card"><div class="sum"></div><table></table></div>`;
+  const load = async () => {
+    const rows = await api(path);
+    $('table', el).innerHTML = rows.map(r => `<tr>${row(r)}<td><button class="x" data-del="${r.id}">Hapus</button></td></tr>`).join('') || '<tr><td>Belum ada data</td></tr>';
+    $('.sum', el).innerHTML = sum ? sum(rows) : '';
+  };
+  $('form', el).onsubmit = async e => {
+    e.preventDefault();
+    try { await send('POST', path, Object.fromEntries(new FormData(e.target))); e.target.reset(); say(el, 'Ditambahkan'); load(); } catch (x) { say(el, x.message, 1); }
+  };
+  el.onclick = async e => {
+    const id = e.target.dataset.del;
+    if (id && confirm('Hapus data ini?')) { await api(`${path}/${id}`, { method: 'DELETE' }); toast('Data dihapus'); load(); }
+  };
+  load();
+}
+const tabAct = el => crud(el, '/activities',
+  [['title', 'Nama kegiatan'], ['date', 'Tanggal', 'date'], ['time', 'Jam', 'time'], ['place', 'Tempat'], ['note', 'Catatan']],
+  r => `<td><b>${esc(r.title)}</b><br><small>${r.date} ${esc(r.time)} ${esc(r.place)}</small></td>`);
+const tabKas = el => crud(el, '/finance',
+  [['date', 'Tanggal', 'date'], ['kind', 'Jenis', 'select', { in: 'Pemasukan', out: 'Pengeluaran' }], ['amount', 'Jumlah (Rp)', 'number'], ['note', 'Keterangan']],
+  r => `<td>${r.date}</td><td>${esc(r.note)}</td><td style="text-align:right;color:${r.kind === 'in' ? 'var(--acc)' : 'var(--err)'}">${r.kind === 'in' ? '+' : '−'}${rp(r.amount)}</td>`,
+  rows => 'Saldo: ' + rp(rows.reduce((a, r) => a + (r.kind === 'in' ? r.amount : -r.amount), 0)));
+
+/* ---------- Tab Gambar (dikecilkan di browser sebelum diunggah) ---------- */
+async function shrink(file) {
+  const bmp = await createImageBitmap(file), s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+}
+async function tabMedia(el) {
+  el.innerHTML = `<div class="card"><label>Tambah gambar (otomatis dikecilkan ke maks. 1280 px)<input type="file" accept="image/*" multiple></label><div class="msg"></div><div class="thumbs"></div></div>`;
+  const load = async () => {
+    const m = await api('/media');
+    $('.thumbs', el).innerHTML = m.map(i => `<div><img src="/uploads/${i.file}" alt=""><input data-cap="${i.id}" value="${esc(i.caption)}" placeholder="Keterangan gambar"><p><button class="x" data-del="${i.id}">Hapus</button></p></div>`).join('') || 'Belum ada gambar';
+  };
+  $('input[type=file]', el).onchange = async e => {
+    try {
+      for (const f of e.target.files) {
+        say(el, 'Mengunggah ' + f.name + '…');
+        await api('/media?title=' + encodeURIComponent(f.name.replace(/\.[^.]+$/, '')), { method: 'POST', body: await shrink(f), headers: { 'Content-Type': 'image/jpeg' } });
+      }
+      e.target.value = ''; say(el, 'Selesai'); load();
+    } catch (x) { say(el, x.message, 1); }
+  };
+  el.addEventListener('change', async e => { if (e.target.dataset.cap) await send('PUT', '/media/' + e.target.dataset.cap, { caption: e.target.value }); toast('Keterangan gambar disimpan'); });
+  el.onclick = async e => {
+    const id = e.target.dataset.del;
+    if (id && confirm('Hapus gambar ini?')) { await api('/media/' + id, { method: 'DELETE' }); toast('Gambar dihapus'); load(); }
+  };
+  load();
+}
+
+/* ---------- Tab Pengguna (admin) ---------- */
+async function tabUsers(el) {
+  el.innerHTML = `<form class="card"><div class="grid"><label>Username baru<input name="username" required></label><label>Peran<select name="role"><option value="editor">Editor (isi konten & atur tampilan)</option><option value="admin">Admin (+ kelola pengguna)</option></select></label><button>Tambah pengguna</button></div><div class="msg"></div><div class="res"></div></form><div class="card"><table></table></div>`;
+  const show = r => { $('.res', el).innerHTML = `<p>Password sementara untuk <b>${esc(r.username)}</b>. Catat sekarang, hanya tampil sekali, dan wajib diganti saat login pertama:<br><span class="temp">${esc(r.tempPassword)}</span></p>`; };
+  const load = async () => {
+    const u = await api('/users');
+    $('table', el).innerHTML = u.map(x => `<tr><td><b>${esc(x.username)}</b><br><small>${x.role}${x.must_change ? ' · belum ganti password' : ''}</small></td><td><button class="ghost" data-reset="${x.id}">Reset password</button> <button class="x" data-del="${x.id}">Hapus</button></td></tr>`).join('');
+  };
+  $('form', el).onsubmit = async e => {
+    e.preventDefault();
+    try { show(await send('POST', '/users', Object.fromEntries(new FormData(e.target)))); e.target.reset(); say(el, ''); load(); } catch (x) { say(el, x.message, 1); }
+  };
+  el.onclick = async e => {
+    const d = e.target.dataset;
+    try {
+      if (d.reset && confirm('Buat password sementara baru untuk user ini?')) { show(await api(`/users/${d.reset}/reset`, { method: 'POST' })); load(); }
+      if (d.del && confirm('Hapus user ini?')) { await api('/users/' + d.del, { method: 'DELETE' }); toast('Pengguna dihapus'); load(); }
+    } catch (x) { say(el, x.message, 1); }
+  };
+  load();
+}
+
+/* ---------- Tab Akun ---------- */
+function tabAccount(el, mustChange) {
+  el.innerHTML = `<form class="card" style="max-width:420px"><div class="grid" style="grid-template-columns:1fr"><label>Password saat ini<input type="password" name="current" required autocomplete="current-password"></label><label>Password baru (min. 8 karakter)<input type="password" name="next" required minlength="8" autocomplete="new-password"></label><button>Ganti password</button></div><div class="msg"></div></form>`;
+  $('form', el).onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await send('POST', '/auth/password', Object.fromEntries(new FormData(e.target)));
+      if (mustChange) return start();
+      say(el, 'Password berhasil diganti'); e.target.reset();
+    } catch (x) { say(el, x.message, 1); }
+  };
+}
+
+/* ---------- Tab Tema TV ---------- */
+const THEME = [['bg', 'Latar belakang'], ['panel', 'Kotak / panel'], ['ink', 'Teks utama'], ['dim', 'Teks redup'], ['gold', 'Warna aksen'], ['goldInk', 'Teks di atas aksen'], ['line', 'Garis pemisah'], ['pos', 'Pemasukan'], ['neg', 'Pengeluaran']];
+const PRESETS = {
+  'Hijau masjid': { bg: '#0c2f2b', panel: '#10403a', ink: '#f4ecd6', dim: '#9fbdb2', gold: '#e0b64f', goldInk: '#1b1500', line: '#24574f', pos: '#8fe3a8', neg: '#ff9d8f' },
+  'Biru malam': { bg: '#0e1a2e', panel: '#16264a', ink: '#eaf0ff', dim: '#9fb0d0', gold: '#f2c14e', goldInk: '#1c1500', line: '#2b3f6b', pos: '#8fe3a8', neg: '#ff9d8f' },
+  'Hitam elegan': { bg: '#16181d', panel: '#22252c', ink: '#f2f2f2', dim: '#a0a4ab', gold: '#d6b25e', goldInk: '#1a1400', line: '#363a43', pos: '#8fe3a8', neg: '#ff9d8f' },
+  'Terang': { bg: '#f6f3ea', panel: '#ffffff', ink: '#1d2b28', dim: '#5c6e69', gold: '#0f6b5c', goldInk: '#ffffff', line: '#d9d3c3', pos: '#1b7f4b', neg: '#b3261e' }
+};
+async function tabTheme(el) {
+  const t = (await api('/settings')).theme;
+  el.innerHTML = `<form class="card"><p>Preset: ${Object.keys(PRESETS).map(n => `<button type="button" class="ghost" data-p="${n}">${n}</button>`).join(' ')}</p><div class="grid">${THEME.map(([k, l]) => `<label>${l}<input type="color" name="${k}" value="${t[k]}"></label>`).join('')}</div><div class="pv" id="pv"><div class="pv-box"><small>Waktu berikutnya</small><b>Dzuhur</b><span>12:05:00</span></div><span class="pv-chip">Ashar 15:12</span><span style="color:var(--ppos)">+Rp 100.000</span><span style="color:var(--pneg)">−Rp 50.000</span></div><p><button>Simpan tema</button></p><div class="msg"></div></form>`;
+  const f = $('form', el), paint = () => THEME.forEach(([k]) => $('#pv').style.setProperty('--p' + k, f.elements[k].value));
+  f.oninput = paint; paint();
+  f.onclick = e => { const p = PRESETS[e.target.dataset.p]; if (p) { THEME.forEach(([k]) => f.elements[k].value = p[k]); paint(); } };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    try { await send('PUT', '/settings', { theme: Object.fromEntries(THEME.map(([k]) => [k, f.elements[k].value])) }); say(el, 'Tema tersimpan. TV menyesuaikan dalam ±30 detik.'); } catch (x) { say(el, x.message, 1); }
+  };
+}
+
+/* ---------- Kerangka halaman ---------- */
+const TABS = [['settings', 'Pengaturan', tabSettings], ['theme', 'Tema TV', tabTheme], ['act', 'Kegiatan', tabAct], ['kas', 'Kas', tabKas], ['media', 'Gambar', tabMedia], ['users', 'Pengguna', tabUsers, 1], ['acct', 'Akun', tabAccount]];
+function show(t) {
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  const el = $('#pane'); el.innerHTML = ''; el.onclick = null;
+  TABS.find(x => x[0] === t)[2](el);
+}
+function login() {
+  app.innerHTML = `<form class="card login"><h2>Masuk admin</h2><div class="grid" style="grid-template-columns:1fr"><label>Username<input name="username" autocomplete="username" required autofocus></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Masuk</button></div><div class="msg"></div></form>`;
+  $('form').onsubmit = async e => {
+    e.preventDefault();
+    try { await send('POST', '/auth/login', Object.fromEntries(new FormData(e.target))); start(); } catch (x) { say(app, x.message, 1); }
+  };
+}
+async function start() {
+  let me;
+  try { me = await api('/auth/me'); } catch { return login(); }
+  if (me.mustChange) {
+    app.innerHTML = `<div class="card login"><h2>Ganti password</h2><p>Password sementara harus diganti terlebih dahulu.</p><div id="t"></div></div>`;
+    return tabAccount($('#t'), true);
+  }
+  app.innerHTML = `<header><h1>Admin Masjid</h1><span>${esc(me.username)} (${me.role})</span><button class="ghost" id="view">Lihat tampilan TV</button><button class="ghost" id="out">Keluar</button></header><nav>${TABS.filter(t => !t[3] || me.role === 'admin').map(t => `<button class="ghost" data-t="${t[0]}">${t[1]}</button>`).join('')}</nav><div id="pane"></div>`;
+  $('#view').onclick = () => window.open('/');
+  $('#out').onclick = async () => { await api('/auth/logout', { method: 'POST' }); start(); };
+  $('nav').onclick = e => { if (e.target.dataset.t) show(e.target.dataset.t); };
+  show('settings');
+}
+/* ---------- Toggle tema admin (gelap / terang) ---------- */
+const SVG = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SUN = SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+const MOON = SVG('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>');
+const themeBtn = $('#themeBtn');
+const paintTheme = () => { const dark = document.documentElement.dataset.theme === 'dark'; themeBtn.innerHTML = (dark ? SUN : MOON) + '<span>' + (dark ? 'Mode terang' : 'Mode gelap') + '</span>'; };
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('adminTheme', next); } catch (e) {}
+  paintTheme();
+};
+paintTheme();
+start();
+</script>
+</body>
+</html>

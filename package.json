@@ -1,0 +1,11 @@
+{
+  "name": "masjid-display",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --experimental-sqlite --no-warnings server.js",
+    "reset-password": "node --experimental-sqlite --no-warnings scripts/reset-password.js"
+  },
+  "dependencies": { "express": "^4.21.2" }
+}
