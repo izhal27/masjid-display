@@ -7,7 +7,7 @@ Tampilan jadwal sholat untuk TV + admin panel. Express + SQLite (`node:sqlite`, 
 npm install
 npm start
 ```
-- TV: `http://IP-STB:3000/`  · Admin: `http://IP-STB:3000/admin`
+- TV: `http://IP-DEVICE:3000/`  · Admin: `http://IP-DEVICE:3000/admin`
 - Saat pertama jalan, akun admin dibuat dan password sementaranya dicetak di terminal (wajib diganti saat login).
 - Node 22.5–22.12 butuh flag `--experimental-sqlite` (sudah ada di `npm start`). Node 22.13+ tidak butuh, tetapi aman.
 
